@@ -25,9 +25,28 @@ App web (pensada primero para celular) para la gente que sale a navegar por el r
 
 ## 1. Cómo ejecutarlo
 
-Necesitás **Python 3.10+** y **Node 18+**. Se usan dos terminales: una para el backend y otra para el frontend.
+Hay dos formas: con **Docker** (un solo comando) o **a mano**, que es más cómodo para programar porque los cambios se ven al instante.
 
-### Backend (FastAPI)
+### Con Docker
+
+Solo necesitás Docker, no hace falta instalar Python ni Node.
+
+```bash
+docker compose up --build -d   # arma la imagen y levanta la app en http://localhost:8080
+docker compose logs -f         # ver los mensajes del servidor
+docker compose down            # apagarla (los datos quedan guardados)
+```
+
+- Es **un solo contenedor**: el `Dockerfile` compila el frontend con Node y después FastAPI sirve la página y la API juntas. La documentación de la API queda en http://localhost:8080/docs.
+- La base SQLite se guarda en un *volumen* de Docker, así que no se pierde al apagar o actualizar. Es distinta de `backend/navgo.db`. Para borrarla: `docker compose down -v`.
+- Si cambiás código, volvé a correr `docker compose up --build -d`.
+- Si el puerto 8080 está ocupado, cambiá el primer número de `"8080:8000"` en `docker-compose.yml`.
+
+### A mano
+
+Necesitás **Python 3.10+** y **Node 20.19+** (o 22.12+ si usás la versión 22). Se usan dos terminales: una para el backend y otra para el frontend.
+
+#### Backend (FastAPI)
 
 ```bash
 cd backend
@@ -41,17 +60,18 @@ uvicorn main:app --reload         # levanta el servidor en http://localhost:8000
 - La primera vez se crea el archivo `navgo.db` (la base SQLite) automáticamente.
 - FastAPI genera documentación interactiva en **http://localhost:8000/docs**: ahí podés probar todos los endpoints sin el frontend.
 
-### Frontend (Vite + React)
+#### Frontend (Vite + React + TypeScript)
 
 ```bash
 cd frontend
 npm install       # instala react, react-router-dom y vite (solo la primera vez)
 npm run dev       # levanta la app en http://localhost:5173
+npm run typecheck # revisa los tipos de TypeScript (también se hace en npm run build)
 ```
 
 Abrí **http://localhost:5173** en el navegador (o con las herramientas de desarrollador en modo celular).
 
-> El frontend le pasa los pedidos `/api/...` al backend del puerto 8000 gracias al *proxy* de `vite.config.js`. Si el backend corre en otro puerto, cambialo ahí.
+> El frontend le pasa los pedidos `/api/...` al backend del puerto 8000 gracias al *proxy* de `vite.config.ts`. Si el backend corre en otro puerto, cambialo ahí.
 
 ---
 
@@ -113,6 +133,9 @@ Del listado de recursos del INA (`docs/Recursos geográficos _ Argentina.gob.ar.
 ```
 navgo/
 ├── README.md                  ← este archivo
+├── Dockerfile                 ← receta de la imagen de Docker (frontend + backend)
+├── docker-compose.yml         ← levanta el contenedor (puerto y volumen de la base)
+├── .dockerignore              ← archivos que no se copian a la imagen
 ├── .gitignore                 ← archivos que no se suben a git (venv, node_modules, la base)
 ├── docs/
 │   └── Recursos geográficos _ Argentina.gob.ar.html   ← listado de APIs del INA (consigna)
@@ -130,7 +153,7 @@ navgo/
 │   │   ├── grupos.py          ← grupos
 │   │   └── eventos.py         ← travesías / juntadas
 │   └── servicios/             ← lógica que no es "endpoint"
-│       ├── cache.py           ← guarda respuestas de APIs unos minutos
+│       ├── cache.py           ← guarda la última respuesta de cada API (memoria + JSON)
 │       ├── clima.py           ← consulta Open-Meteo
 │       ├── rio.py             ← consulta al INA
 │       ├── semaforo.py        ← decide verde / amarillo / rojo
@@ -139,30 +162,33 @@ navgo/
 └── frontend/                  ← aplicación React
     ├── index.html             ← HTML base donde se monta React
     ├── package.json           ← dependencias y scripts de npm
-    ├── vite.config.js         ← configuración de Vite (proxy al backend)
+    ├── tsconfig.json          ← configuración de TypeScript
+    ├── vite.config.ts         ← configuración de Vite (proxy al backend)
     ├── public/
     │   └── icono.svg          ← logo / favicon
     └── src/
-        ├── main.jsx           ← arranca React
-        ├── App.jsx            ← rutas + usuario logueado
-        ├── api.js             ← todas las llamadas al backend
-        ├── utilidades.js      ← funciones chicas (fechas, textos)
+        ├── main.tsx           ← arranca React
+        ├── App.tsx            ← rutas + usuario logueado
+        ├── api.ts             ← todas las llamadas al backend
+        ├── tipos.ts           ← tipos de TypeScript (datos del backend)
+        ├── utilidades.ts      ← funciones chicas (fechas, textos)
+        ├── vite-env.d.ts      ← tipos que agrega Vite
         ├── index.css          ← todos los estilos (mobile first)
         ├── components/        ← piezas reutilizables de la interfaz
-        │   ├── Navbar.jsx
-        │   ├── Semaforo.jsx
-        │   ├── Pronostico.jsx
-        │   ├── EstadoRio.jsx
-        │   ├── Consejos.jsx
-        │   ├── TarjetaEvento.jsx
-        │   └── SelectorEmbarcacion.jsx
+        │   ├── Navbar.tsx
+        │   ├── Semaforo.tsx
+        │   ├── Pronostico.tsx
+        │   ├── EstadoRio.tsx
+        │   ├── Consejos.tsx
+        │   ├── TarjetaEvento.tsx
+        │   └── SelectorEmbarcacion.tsx
         └── pages/             ← una pantalla por archivo
-            ├── Inicio.jsx
-            ├── Login.jsx
-            ├── Registro.jsx
-            ├── Comunidad.jsx
-            ├── Grupo.jsx
-            └── Perfil.jsx
+            ├── Inicio.tsx
+            ├── Login.tsx
+            ├── Registro.tsx
+            ├── Comunidad.tsx
+            ├── Grupo.tsx
+            └── Perfil.tsx
 ```
 
 **¿Por qué `routers/` y `servicios/` separados?**
@@ -181,11 +207,12 @@ Punto de entrada. Se ejecuta con `uvicorn main:app`.
 
 | Función | Qué hace |
 |---|---|
-| `inicio()` | `GET /` – mensaje de prueba para ver que el servidor anda. |
+| `inicio()` | `GET /` – mensaje de prueba para ver que el servidor anda (solo sin Docker). |
+| `servir_frontend(ruta)` | Solo en Docker: devuelve los archivos del frontend ya compilado. Para rutas como `/comunidad` devuelve `index.html`, porque esas páginas las resuelve React. |
 
 ### `config.py`
 Solo constantes, para no tener "números mágicos" desparramados:
-- `NOMBRE_BASE_DE_DATOS` – archivo SQLite.
+- `NOMBRE_BASE_DE_DATOS` – archivo SQLite (en Docker se cambia con la variable de entorno `NAVGO_DB`).
 - `LATITUD`, `LONGITUD`, `ZONA_HORARIA` – ubicación de Paraná.
 - `URL_CLIMA`, `HORAS_DE_PRONOSTICO` – Open-Meteo.
 - `URL_INA`, `ESTACION_PARANA`, `VARIABLE_ALTURA`, `VARIABLE_CAUDAL` – INA.
@@ -227,12 +254,14 @@ Modelos de **Pydantic**. FastAPI los usa para validar el JSON que llega; si algo
 `TipoEmbarcacion = Literal["kayak", "sup", "lancha"]` hace que cualquier otro valor sea rechazado.
 
 ### `servicios/cache.py`
-Cache en memoria: un diccionario `clave → (momento, datos)`.
+Guarda la última respuesta de cada API con su hora, en memoria y en el archivo **`ultimos_datos.json`** (al lado de la base; en Docker, dentro del volumen). Al iniciar el servidor se lee ese archivo, así los datos no se pierden al reiniciar.
 
 | Función | Qué hace |
 |---|---|
 | `leer_cache(clave)` | Devuelve los datos si se guardaron hace menos de `MINUTOS_DE_CACHE`; si no, `None`. |
-| `guardar_cache(clave, datos)` | Guarda los datos con la hora actual. |
+| `leer_ultimo(clave)` | Devuelve los últimos datos aunque estén vencidos (o `None` si nunca se guardó nada). |
+| `hora_guardado(clave)` | Cuándo se guardó el dato, ej: `"2026-12-16T20:05"`. |
+| `guardar_cache(clave, datos)` | Guarda los datos con la hora actual, en memoria y en el JSON. |
 
 Sirve para no llamar a Open-Meteo y al INA cada vez que alguien abre la app (el INA tarda varios segundos en responder).
 
@@ -249,7 +278,8 @@ Sirve para no llamar a Open-Meteo y al INA cada vez que alguien abre la app (el 
 |---|---|
 | `pedir_serie_ina(variable, dias_atras)` | Pide al INA las mediciones de una variable (altura o caudal) entre `hoy - dias_atras` y mañana. Arma la URL a mano (por el tema del `&`). Devuelve una lista `[{fecha, valor}]` ordenada por fecha. |
 | `calcular_tendencia(mediciones)` | Compara las dos últimas alturas: si subió más de 2 cm → `"subiendo"`, si bajó → `"bajando"`, si no → `"estable"`. |
-| `obtener_rio()` | Junta altura actual, tendencia, últimas 7 alturas (para el gráfico) y último caudal. **Si el INA falla no rompe la app:** devuelve los valores en `None` con un mensaje en `error`, y la pantalla igual muestra el clima. |
+| `obtener_rio()` | Junta altura actual, tendencia, últimas 7 alturas (para el gráfico) y último caudal. **Si el INA falla no rompe la app:** usa los últimos datos guardados y lo avisa en `aviso`. Si no hay guardados, devuelve los valores en `None` con un mensaje en `error`. |
+| `rio_vacio()` | Los datos del río cuando todavía no se sabe nada. |
 
 ### `servicios/semaforo.py`
 La lógica principal. Los colores tienen una "gravedad" (`verde=0`, `amarillo=1`, `rojo=2`) y el resultado final es **el peor** de todas las reglas que se cumplen.
@@ -272,6 +302,8 @@ La lógica principal. Los colores tienen una "gravedad" (`verde=0`, `amarillo=1`
 | Función | Endpoint | Qué hace |
 |---|---|---|
 | `ver_condiciones()` | `GET /api/condiciones` | Llama a `obtener_clima()`, `obtener_rio()` y `armar_semaforos()` y devuelve todo junto para la pantalla de inicio. Si falla el clima → error 503. |
+| `ver_ultimas_condiciones()` | `GET /api/condiciones/ultimas` | Lo mismo, pero con los últimos datos guardados y sin llamar a las APIs, por eso responde al instante. Saca las horas del pronóstico que ya pasaron. Devuelve `null` si no hay nada guardado. |
+| `armar_respuesta(clima, rio)` | – | Arma el JSON que usan los dos endpoints de arriba, con la hora de los datos en `actualizado`. |
 | `ver_consejos()` | `GET /api/consejos` | Devuelve los consejos de remo y motor. |
 
 ### `routers/auth.py`
@@ -355,6 +387,7 @@ creado
 | Método | Ruta | ¿Login? | Descripción |
 |---|---|---|---|
 | GET | `/api/condiciones` | No | Clima, río, semáforos y pronóstico |
+| GET | `/api/condiciones/ultimas` | No | Lo mismo con los últimos datos guardados (o `null`) |
 | GET | `/api/consejos` | No | Consejos de remo y motor |
 | POST | `/api/auth/registro` | No | Crear cuenta |
 | POST | `/api/auth/login` | No | Iniciar sesión |
@@ -377,23 +410,26 @@ Los endpoints con login necesitan el header `Authorization: Bearer <token>`.
 
 ## 8. Frontend archivo por archivo
 
-Hecho con **React** (componentes de función + hooks `useState` / `useEffect`), **react-router-dom** para las páginas y **CSS común** en un solo archivo. No usa librerías de componentes ni de estado global.
+Hecho con **React** y **TypeScript** (componentes de función + hooks `useState` / `useEffect`), **react-router-dom** para las páginas y **CSS común** en un solo archivo. No usa librerías de componentes ni de estado global.
 
 ### `index.html`
 HTML base con el `<div id="root">` donde React dibuja todo y la etiqueta `viewport` para que se vea bien en el celular.
 
-### `vite.config.js`
+### `vite.config.ts`
 Activa el plugin de React y el **proxy**: todo pedido a `/api` se reenvía a `http://localhost:8000`.
 
-### `src/main.jsx`
+### `tsconfig.json`
+Configuración de TypeScript, en modo estricto (`strict`). TypeScript solo **revisa** los tipos; el JavaScript final lo genera Vite. Ojo: `npm run dev` no avisa de errores de tipos, para eso está `npm run typecheck` (o el editor).
+
+### `src/main.tsx`
 Monta `<App />` dentro de `#root`, envuelto en `<BrowserRouter>` (necesario para las rutas) e importa `index.css`.
 
-### `src/App.jsx`
+### `src/App.tsx`
 Componente principal.
 - Estado `usuario` (`null` = nadie logueado) y `revisandoSesion`.
 - `useEffect` inicial: si hay un token guardado, llama a `obtenerUsuarioActual()`; si el token ya no sirve, lo borra.
 - `salir()`: llama al logout, borra el token y pone `usuario` en `null`.
-- `soloLogueado(pagina)`: si no hay usuario redirige a `/login` (protege las páginas privadas).
+- `soloLogueado(armarPagina)`: si no hay usuario redirige a `/login` (protege las páginas privadas). Si hay, llama a `armarPagina(usuario)`, así la página siempre recibe un usuario que existe.
 - Define las rutas:
 
 | Ruta | Página | Pública |
@@ -405,19 +441,22 @@ Componente principal.
 | `/grupos/:id` | `Grupo` | No |
 | `/perfil` | `Perfil` | No |
 
-### `src/api.js`
+### `src/api.ts`
 Todas las llamadas al backend en un solo lugar.
 
 | Función | Qué hace |
 |---|---|
 | `guardarToken`, `leerToken`, `borrarToken` | Manejan el token en `localStorage` (queda guardado aunque cierres el navegador). |
-| `pedirApi(url, metodo, cuerpo)` | Función base: agrega el header `Authorization` si hay token, manda el JSON, y si la respuesta es un error lanza un `Error` con el mensaje de FastAPI (`detail`). |
-| `obtenerCondiciones`, `obtenerConsejos` | Datos públicos del inicio. |
+| `pedirApi<T>(url, metodo, cuerpo)` | Función base: agrega el header `Authorization` si hay token, manda el JSON, y si la respuesta es un error lanza un `Error` con el mensaje de FastAPI (`detail`). |
+| `obtenerCondiciones`, `obtenerUltimasCondiciones`, `obtenerConsejos` | Datos públicos del inicio. |
 | `registrarUsuario`, `iniciarSesion`, `obtenerUsuarioActual`, `cambiarEmbarcacion`, `cerrarSesion` | Usuarios. |
 | `obtenerGrupos`, `crearGrupo`, `obtenerGrupo`, `unirseAGrupo`, `salirDeGrupo` | Grupos. |
 | `obtenerEventos`, `crearEvento`, `anotarseAEvento`, `desanotarseDeEvento` | Eventos. |
 
-### `src/utilidades.js`
+### `src/tipos.ts`
+Los tipos de los datos que van y vienen del backend (`Usuario`, `Condiciones`, `Evento`, `DetalleGrupo`, ...). Son el equivalente en el frontend de `schemas.py`: si cambia lo que manda o recibe un endpoint, hay que actualizarlos a mano.
+
+### `src/utilidades.ts`
 
 | Nombre | Qué hace |
 |---|---|
@@ -426,7 +465,9 @@ Todas las llamadas al backend en un solo lugar.
 | `semaforoDeEmbarcacion(emb)` | `lancha → "motor"`, `kayak`/`sup → "remo"`. |
 | `soloHora(fechaIso)` | `"2026-12-14T17:00"` → `"17:00"`. |
 | `fechaLinda(fechaIso)` | Fecha legible en castellano: `"sáb 20/12, 08:30"`. |
+| `horaOFecha(fechaIso)` | Si es de hoy, solo la hora; si no, también el día. |
 | `direccionViento(grados)` | Convierte grados en punto cardinal (`N`, `SO`, ...). |
+| `mensajeDeError(error)` | Saca el texto de un error atrapado con `catch`. |
 
 ### `src/index.css`
 Todos los estilos. **Mobile first**: los estilos base son para celular y el `@media (min-width: 700px)` del final adapta a pantallas grandes (por ejemplo, pone los dos semáforos uno al lado del otro). Los colores están en variables CSS (`--azul`, `--verde`, ...) en `:root`.
@@ -447,7 +488,7 @@ Todos los estilos. **Mobile first**: los estilos base son para celular y el `@me
 
 | Página | Qué hace |
 |---|---|
-| `Inicio` | Al abrirse llama a `obtenerCondiciones()`. Muestra clima actual, los dos semáforos (si hay usuario, **el de su embarcación va primero y resaltado**), el aviso de Prefectura, el pronóstico, el río, los consejos y, si no hay sesión, una invitación a registrarse. |
+| `Inicio` | Al abrirse pide a la vez los **últimos datos guardados** (`obtenerUltimasCondiciones()`, llegan al instante) y los **nuevos** (`obtenerCondiciones()`, que los reemplazan). Arriba siempre dice la hora de los datos. Mientras son guardados, el semáforo se ve apagado y con el título "Así estaba"; si no se pudo actualizar, avisa y ofrece reintentar. Muestra clima actual, los dos semáforos (si hay usuario, **el de su embarcación va primero y resaltado**), el aviso de Prefectura, el pronóstico, el río, los consejos y, si no hay sesión, una invitación a registrarse. |
 | `Login` | Formulario email + contraseña. Si sale bien guarda el token, avisa a `App` con `onLogin` y navega a `/comunidad`. |
 | `Registro` | Formulario con nombre, email, contraseña y **tipo de embarcación** (obligatorio). Valida en el navegador y después el backend vuelve a validar. |
 | `Comunidad` | Panel social: saludo, **próximas travesías** de todos los grupos, **mis grupos**, **otros grupos** y formulario para **crear un grupo**. Tiene un subcomponente `ListaGrupos` en el mismo archivo. |
@@ -480,7 +521,7 @@ Reglas que se mantienen además de la tabla:
 | Probabilidad de lluvia ≥ 60 % | 🟡 |
 
 Cada variable da su propio color y **el semáforo muestra el peor**. Ejemplo: viento 10 km/h (verde) pero caudal 20.000 (amarillo) → 🟡.
-Si el INA no responde, no se evalúan caudal ni altura (solo el clima).
+Si el INA no responde, se usan el caudal y la altura guardados la última vez. Si no hay, se evalúa solo el clima.
 
 Además siempre se muestra el aviso: **circular solo por el canal designado por Prefectura**.
 
@@ -506,8 +547,8 @@ Los valores de lancha son orientativos (la referencia de evacuación 5,30 m en e
 
 **El usuario abre la app sin estar logueado:**
 
-1. `main.jsx` monta `App`. `App` ve que no hay token → `usuario = null`.
-2. La ruta `/` muestra `Inicio`. Su `useEffect` llama a `obtenerCondiciones()` de `api.js`.
+1. `main.tsx` monta `App`. `App` ve que no hay token → `usuario = null`.
+2. La ruta `/` muestra `Inicio`. Su `useEffect` llama a `obtenerUltimasCondiciones()` (muestra enseguida lo guardado) y a `obtenerCondiciones()` de `api.ts`. Lo que sigue es el camino de la segunda.
 3. `pedirApi` hace `fetch('/api/condiciones')`. Vite (proxy) lo manda a `localhost:8000`.
 4. FastAPI recibe el pedido y ejecuta `ver_condiciones()` en `routers/condiciones.py`.
 5. `obtener_clima()` revisa el cache; si venció, consulta Open-Meteo.
@@ -518,7 +559,7 @@ Los valores de lancha son orientativos (la referencia de evacuación 5,30 m en e
 
 **El usuario crea una travesía:**
 
-1. En `Grupo.jsx` completa el formulario → `enviarEvento()` → `crearEvento(id, datos)`.
+1. En `Grupo.tsx` completa el formulario → `enviarEvento()` → `crearEvento(id, datos)`.
 2. `pedirApi` manda `POST /api/grupos/1/eventos` con el header `Authorization: Bearer <token>`.
 3. FastAPI valida el cuerpo con `NuevoEvento` (Pydantic) y ejecuta la dependencia `obtener_usuario_actual` para saber quién es.
 4. `crear_evento()` verifica que sea miembro, inserta el evento y anota al creador.

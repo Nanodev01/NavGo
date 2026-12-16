@@ -1,8 +1,21 @@
-// components/EstadoRio.jsx
+// components/EstadoRio.tsx
 // Muestra la altura y el caudal del rio Parana (datos del INA)
 // y un mini grafico de barras con la altura de los ultimos dias.
 
-function EstadoRio({ rio }) {
+import type { Rio, Tendencia } from '../tipos.ts'
+
+const FLECHAS: Record<Tendencia, string> = {
+  subiendo: '↑',
+  bajando: '↓',
+  estable: '→',
+  'sin datos': '',
+}
+
+interface PropsEstadoRio {
+  rio: Rio
+}
+
+function EstadoRio({ rio }: PropsEstadoRio) {
   if (rio.error) {
     return (
       <section className="tarjeta">
@@ -17,7 +30,7 @@ function EstadoRio({ rio }) {
   const minimo = Math.min(...valores) - 0.05
   const maximo = Math.max(...valores)
 
-  const flecha = { subiendo: '↑', bajando: '↓', estable: '→' }[rio.tendencia] || ''
+  const flecha = FLECHAS[rio.tendencia]
 
   return (
     <section className="tarjeta">
@@ -47,6 +60,8 @@ function EstadoRio({ rio }) {
           ))}
         </div>
       )}
+
+      {rio.aviso && <p className="aviso">⚠ {rio.aviso}</p>}
 
       <p className="nota">
         {rio.estacion}. Altura del {rio.altura_fecha?.slice(0, 10)}, caudal del {rio.caudal_fecha?.slice(0, 10)}.

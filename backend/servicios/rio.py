@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import requests
 
 from config import ESTACION_PARANA, URL_INA, VARIABLE_ALTURA, VARIABLE_CAUDAL
-from servicios.cache import guardar_cache, leer_cache
+from servicios.cache import guardar_cache, leer_cache, leer_ultimo
 
 
 def pedir_serie_ina(variable, dias_atras):
@@ -54,17 +54,9 @@ def calcular_tendencia(mediciones):
     return "estable"
 
 
-def obtener_rio():
-    """Devuelve la altura y el caudal mas recientes del rio en Parana.
-
-    Si el INA no responde, devolvemos los valores en None y un mensaje
-    de error, para que la pantalla de inicio igual pueda mostrar el clima.
-    """
-    datos_guardados = leer_cache("rio")
-    if datos_guardados is not None:
-        return datos_guardados
-
-    resultado = {
+def rio_vacio():
+    """Los datos del rio cuando todavia no sabemos nada."""
+    return {
         "estacion": "Puerto Paraná (escala de Prefectura)",
         "altura": None,
         "altura_fecha": None,
@@ -72,8 +64,23 @@ def obtener_rio():
         "historial_altura": [],
         "caudal": None,
         "caudal_fecha": None,
+        "aviso": None,  # texto si mostramos datos guardados porque el INA no respondio
         "error": None,
     }
+
+
+def obtener_rio():
+    """Devuelve la altura y el caudal mas recientes del rio en Parana.
+
+    Si el INA no responde usamos los ultimos datos guardados y lo avisamos en "aviso".
+    Si tampoco hay datos guardados, devolvemos los valores en None y un mensaje
+    de error, para que la pantalla de inicio igual pueda mostrar el clima.
+    """
+    datos_guardados = leer_cache("rio")
+    if datos_guardados is not None:
+        return datos_guardados
+
+    resultado = rio_vacio()
 
     try:
         alturas = pedir_serie_ina(VARIABLE_ALTURA, 10)
@@ -89,8 +96,12 @@ def obtener_rio():
             resultado["caudal"] = round(caudales[-1]["valor"])
             resultado["caudal_fecha"] = caudales[-1]["fecha"]
     except requests.RequestException:
+        # En ninguno de los dos casos guardamos en cache, asi se reintenta en el proximo pedido
+        ultimo = leer_ultimo("rio")
+        if ultimo is not None:
+            return {**ultimo, "aviso": "El INA no responde: son los últimos datos guardados"}
         resultado["error"] = "No se pudo consultar al INA en este momento"
-        return resultado  # no lo guardamos en cache asi se reintenta en el proximo pedido
+        return resultado
 
     guardar_cache("rio", resultado)
     return resultado

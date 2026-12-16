@@ -233,7 +233,35 @@ a {
   opacity: 0.9;
 }
 
+/* Linea con la hora de los datos, arriba del clima */
+.actualizacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.actualizacion p {
+  margin: 0;
+}
+
+.actualizacion.fallo {
+  background: #fff6dc;
+  border: 1px solid #f0d98c;
+  border-radius: var(--radio);
+  padding: 0.75rem 1rem;
+  color: var(--texto);
+}
+
 /* ---------- Semaforo ---------- */
+/* Semaforos armados con datos guardados: mas apagados, para no confundir */
+.desactualizado {
+  opacity: 0.6;
+}
+
 .grilla-semaforos {
   display: grid;
   gap: 0.75rem;

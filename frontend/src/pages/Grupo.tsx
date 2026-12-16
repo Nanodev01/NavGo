@@ -1,14 +1,16 @@
-// pages/Grupo.jsx
+// pages/Grupo.tsx
 // Detalle de un grupo: descripcion, miembros, eventos y
 // formulario para crear una travesia (solo si sos miembro).
 import { useEffect, useState } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { crearEvento, obtenerGrupo, salirDeGrupo, unirseAGrupo } from '../api.js'
-import TarjetaEvento from '../components/TarjetaEvento.jsx'
-import { NOMBRE_EMBARCACION } from '../utilidades.js'
+import { crearEvento, obtenerGrupo, salirDeGrupo, unirseAGrupo } from '../api.ts'
+import TarjetaEvento from '../components/TarjetaEvento.tsx'
+import type { DetalleGrupo, EmbarcacionEvento, NuevoEvento } from '../tipos.ts'
+import { NOMBRE_EMBARCACION, mensajeDeError } from '../utilidades.ts'
 
 // Valores iniciales del formulario de evento
-const EVENTO_VACIO = {
+const EVENTO_VACIO: NuevoEvento = {
   titulo: '',
   descripcion: '',
   fecha: '',
@@ -17,14 +19,16 @@ const EVENTO_VACIO = {
 }
 
 function Grupo() {
-  const { id } = useParams() // el id que viene en la URL: /grupos/3
-  const [datos, setDatos] = useState(null)
+  // El id que viene en la URL: /grupos/3. La ruta siempre lo trae, pero para
+  // TypeScript podria faltar, por eso le damos un valor por defecto.
+  const { id = '' } = useParams()
+  const [datos, setDatos] = useState<DetalleGrupo | null>(null)
   const [error, setError] = useState('')
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [nuevoEvento, setNuevoEvento] = useState(EVENTO_VACIO)
 
   function cargar() {
-    obtenerGrupo(id).then(setDatos).catch((e) => setError(e.message))
+    obtenerGrupo(id).then(setDatos).catch((e) => setError(mensajeDeError(e)))
   }
 
   // Se vuelve a ejecutar si cambia el id de la URL
@@ -33,6 +37,7 @@ function Grupo() {
   }, [id])
 
   async function unirmeOSalir() {
+    if (!datos) return // todavia no cargo el grupo
     try {
       if (datos.soy_miembro) {
         await salirDeGrupo(id)
@@ -41,15 +46,16 @@ function Grupo() {
       }
       cargar()
     } catch (e) {
-      setError(e.message)
+      setError(mensajeDeError(e))
     }
   }
 
-  function cambiarCampo(campo, valor) {
+  // <C ...> hace que el valor tenga que ser del tipo de ese campo
+  function cambiarCampo<C extends keyof NuevoEvento>(campo: C, valor: NuevoEvento[C]) {
     setNuevoEvento({ ...nuevoEvento, [campo]: valor })
   }
 
-  async function enviarEvento(evento) {
+  async function enviarEvento(evento: SubmitEvent) {
     evento.preventDefault()
     setError('')
     try {
@@ -58,7 +64,7 @@ function Grupo() {
       setMostrarFormulario(false)
       cargar()
     } catch (e) {
-      setError(e.message)
+      setError(mensajeDeError(e))
     }
   }
 
@@ -130,7 +136,7 @@ function Grupo() {
           </label>
           <label>
             Embarcación
-            <select value={nuevoEvento.embarcacion} onChange={(e) => cambiarCampo('embarcacion', e.target.value)}>
+            <select value={nuevoEvento.embarcacion} onChange={(e) => cambiarCampo('embarcacion', e.target.value as EmbarcacionEvento)}>
               <option value="kayak y sup">Kayak y SUP</option>
               <option value="kayak">Solo kayak</option>
               <option value="sup">Solo SUP</option>

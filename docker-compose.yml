@@ -1,0 +1,13 @@
+# Levantar:  docker compose up --build -d
+# Apagar:    docker compose down        (con -v tambien borra la base de datos)
+services:
+  navgo:
+    build: .
+    ports:
+      - "8080:8000" # puerto de tu compu : puerto del contenedor
+    volumes:
+      - datos:/datos # aca queda guardada la base SQLite
+    restart: unless-stopped
+
+volumes:
+  datos:

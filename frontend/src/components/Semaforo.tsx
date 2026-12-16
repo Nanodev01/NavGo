@@ -1,13 +1,20 @@
-// components/Semaforo.jsx
+// components/Semaforo.tsx
 // Muestra un semaforo (tres luces) con el color actual y los motivos.
 // Props:
 //   titulo:   texto de arriba (ej: "Kayak / SUP")
 //   datos:    { color: "verde" | "amarillo" | "rojo", motivos: [...] }
 //   destacado: si es true se resalta (es la embarcacion del usuario)
-import { TEXTO_SEMAFORO } from '../utilidades.js'
+import type { ColorSemaforo, DatosSemaforo } from '../tipos.ts'
+import { TEXTO_SEMAFORO } from '../utilidades.ts'
 
-function Semaforo({ titulo, datos, destacado }) {
-  const colores = ['rojo', 'amarillo', 'verde']
+interface PropsSemaforo {
+  titulo: string
+  datos: DatosSemaforo
+  destacado: boolean
+}
+
+function Semaforo({ titulo, datos, destacado }: PropsSemaforo) {
+  const colores: ColorSemaforo[] = ['rojo', 'amarillo', 'verde']
 
   return (
     <div className={'tarjeta semaforo ' + (destacado ? 'destacado' : '')}>

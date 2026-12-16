@@ -1,14 +1,21 @@
-// components/TarjetaEvento.jsx
+// components/TarjetaEvento.tsx
 // Muestra un evento (travesia) con boton para anotarse o desanotarse.
 // Props:
 //   evento:       datos del evento que manda el backend
 //   onActualizar: funcion que se llama despues de anotarse, para recargar la lista
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { anotarseAEvento, desanotarseDeEvento } from '../api.js'
-import { NOMBRE_EMBARCACION, fechaLinda } from '../utilidades.js'
+import { anotarseAEvento, desanotarseDeEvento } from '../api.ts'
+import type { Evento } from '../tipos.ts'
+import { NOMBRE_EMBARCACION, fechaLinda, mensajeDeError } from '../utilidades.ts'
 
-function TarjetaEvento({ evento, onActualizar, mostrarGrupo = true }) {
+interface PropsTarjetaEvento {
+  evento: Evento
+  onActualizar: () => void
+  mostrarGrupo?: boolean
+}
+
+function TarjetaEvento({ evento, onActualizar, mostrarGrupo = true }: PropsTarjetaEvento) {
   const [enviando, setEnviando] = useState(false)
 
   async function cambiarAnotacion() {
@@ -21,7 +28,7 @@ function TarjetaEvento({ evento, onActualizar, mostrarGrupo = true }) {
       }
       onActualizar()
     } catch (error) {
-      alert(error.message)
+      alert(mensajeDeError(error))
     }
     setEnviando(false)
   }

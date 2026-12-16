@@ -1,17 +1,23 @@
-// pages/Comunidad.jsx
+// pages/Comunidad.tsx
 // Panel del usuario logueado (la parte "red social").
 //   - Proximas travesias de todos los grupos (el "muro")
 //   - Lista de grupos para entrar
 //   - Formulario para crear un grupo nuevo
 import { useEffect, useState } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { crearGrupo, obtenerEventos, obtenerGrupos } from '../api.js'
-import TarjetaEvento from '../components/TarjetaEvento.jsx'
-import { NOMBRE_EMBARCACION } from '../utilidades.js'
+import { crearGrupo, obtenerEventos, obtenerGrupos } from '../api.ts'
+import TarjetaEvento from '../components/TarjetaEvento.tsx'
+import type { Evento, GrupoResumen, Usuario } from '../tipos.ts'
+import { NOMBRE_EMBARCACION, mensajeDeError } from '../utilidades.ts'
 
-function Comunidad({ usuario }) {
-  const [eventos, setEventos] = useState([])
-  const [grupos, setGrupos] = useState([])
+interface PropsComunidad {
+  usuario: Usuario
+}
+
+function Comunidad({ usuario }: PropsComunidad) {
+  const [eventos, setEventos] = useState<Evento[]>([])
+  const [grupos, setGrupos] = useState<GrupoResumen[]>([])
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [nombreGrupo, setNombreGrupo] = useState('')
   const [descripcionGrupo, setDescripcionGrupo] = useState('')
@@ -19,22 +25,22 @@ function Comunidad({ usuario }) {
   const navegar = useNavigate()
 
   function cargarDatos() {
-    obtenerEventos().then(setEventos).catch((e) => setError(e.message))
-    obtenerGrupos().then(setGrupos).catch((e) => setError(e.message))
+    obtenerEventos().then(setEventos).catch((e) => setError(mensajeDeError(e)))
+    obtenerGrupos().then(setGrupos).catch((e) => setError(mensajeDeError(e)))
   }
 
   useEffect(() => {
     cargarDatos()
   }, [])
 
-  async function enviarGrupo(evento) {
+  async function enviarGrupo(evento: SubmitEvent) {
     evento.preventDefault()
     setError('')
     try {
       const respuesta = await crearGrupo({ nombre: nombreGrupo, descripcion: descripcionGrupo })
       navegar('/grupos/' + respuesta.id) // vamos directo al grupo nuevo
     } catch (e) {
-      setError(e.message)
+      setError(mensajeDeError(e))
     }
   }
 
@@ -99,8 +105,14 @@ function Comunidad({ usuario }) {
   )
 }
 
+interface PropsListaGrupos {
+  titulo: string
+  grupos: GrupoResumen[]
+  vacio: string
+}
+
 // Componente chico que solo se usa en esta pagina, por eso esta en el mismo archivo
-function ListaGrupos({ titulo, grupos, vacio }) {
+function ListaGrupos({ titulo, grupos, vacio }: PropsListaGrupos) {
   return (
     <section className="tarjeta">
       <h3>{titulo}</h3>

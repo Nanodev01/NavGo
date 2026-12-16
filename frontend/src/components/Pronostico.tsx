@@ -1,9 +1,17 @@
-// components/Pronostico.jsx
+// components/Pronostico.tsx
 // Tira horizontal con el pronostico de las proximas horas.
 // Cada hora muestra temperatura, viento y un punto de color para remo y motor.
-import { soloHora } from '../utilidades.js'
+import type { HoraPronostico } from '../tipos.ts'
+import { soloHora } from '../utilidades.ts'
 
-function Pronostico({ horas }) {
+interface PropsPronostico {
+  horas: HoraPronostico[]
+}
+
+function Pronostico({ horas }: PropsPronostico) {
+  // Pasa si los datos guardados son viejos y todas sus horas ya pasaron
+  if (horas.length === 0) return null
+
   return (
     <section className="tarjeta">
       <h2>Próximas horas</h2>

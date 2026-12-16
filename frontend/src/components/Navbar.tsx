@@ -1,8 +1,14 @@
-// components/Navbar.jsx
+// components/Navbar.tsx
 // Barra de arriba. Cambia los links segun si hay usuario logueado o no.
 import { Link, NavLink } from 'react-router-dom'
+import type { Usuario } from '../tipos.ts'
 
-function Navbar({ usuario, onSalir }) {
+interface PropsNavbar {
+  usuario: Usuario | null
+  onSalir: () => void
+}
+
+function Navbar({ usuario, onSalir }: PropsNavbar) {
   return (
     <header className="navbar">
       <Link to="/" className="logo">

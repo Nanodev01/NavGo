@@ -1,4 +1,4 @@
-// vite.config.js
+// vite.config.ts
 // Configuracion de Vite.
 // El "proxy" hace que cuando el frontend pide /api/... Vite le pase el pedido
 // al backend de FastAPI (puerto 8000). Asi no tenemos que escribir la URL completa

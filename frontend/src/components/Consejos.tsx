@@ -1,12 +1,17 @@
-// components/Consejos.jsx
+// components/Consejos.tsx
 // Muestra los consejos con dos pestañas: Kayak/SUP y Lancha.
 // Pide los consejos al backend una sola vez cuando se muestra.
 import { useEffect, useState } from 'react'
-import { obtenerConsejos } from '../api.js'
+import { obtenerConsejos } from '../api.ts'
+import type { ListaConsejos, TipoSemaforo } from '../tipos.ts'
 
-function Consejos({ inicial = 'remo' }) {
-  const [consejos, setConsejos] = useState(null)
-  const [pestania, setPestania] = useState(inicial)
+interface PropsConsejos {
+  inicial?: TipoSemaforo
+}
+
+function Consejos({ inicial = 'remo' }: PropsConsejos) {
+  const [consejos, setConsejos] = useState<ListaConsejos | null>(null)
+  const [pestania, setPestania] = useState<TipoSemaforo>(inicial)
 
   useEffect(() => {
     obtenerConsejos().then(setConsejos).catch(() => setConsejos(null))

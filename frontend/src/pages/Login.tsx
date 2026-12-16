@@ -1,16 +1,23 @@
-// pages/Login.jsx
+// pages/Login.tsx
 // Formulario para iniciar sesion con email y contraseña.
 import { useState } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { guardarToken, iniciarSesion } from '../api.js'
+import { guardarToken, iniciarSesion } from '../api.ts'
+import type { Usuario } from '../tipos.ts'
+import { mensajeDeError } from '../utilidades.ts'
 
-function Login({ onLogin }) {
+interface PropsLogin {
+  onLogin: (usuario: Usuario) => void
+}
+
+function Login({ onLogin }: PropsLogin) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const navegar = useNavigate()
 
-  async function enviar(evento) {
+  async function enviar(evento: SubmitEvent) {
     evento.preventDefault() // evita que el formulario recargue la pagina
     setError('')
     try {
@@ -19,7 +26,7 @@ function Login({ onLogin }) {
       onLogin(respuesta.usuario)
       navegar('/comunidad')
     } catch (e) {
-      setError(e.message)
+      setError(mensajeDeError(e))
     }
   }
 

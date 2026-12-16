@@ -3,6 +3,7 @@ backend/venv/
 __pycache__/
 *.pyc
 backend/navgo.db
+backend/ultimos_datos.json*
 
 # Node
 frontend/node_modules/

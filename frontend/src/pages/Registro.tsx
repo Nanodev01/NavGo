@@ -1,13 +1,23 @@
-// pages/Registro.jsx
+// pages/Registro.tsx
 // Formulario de registro: nombre, email, contraseña y tipo de embarcacion.
 import { useState } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { guardarToken, registrarUsuario } from '../api.js'
-import SelectorEmbarcacion from '../components/SelectorEmbarcacion.jsx'
+import { guardarToken, registrarUsuario } from '../api.ts'
+import SelectorEmbarcacion from '../components/SelectorEmbarcacion.tsx'
+import type { DatosRegistro, TipoEmbarcacion, Usuario } from '../tipos.ts'
+import { mensajeDeError } from '../utilidades.ts'
 
-function Registro({ onLogin }) {
+// Igual que DatosRegistro, pero la embarcacion empieza vacia hasta que el usuario elige
+type FormularioRegistro = Omit<DatosRegistro, 'embarcacion'> & { embarcacion: TipoEmbarcacion | '' }
+
+interface PropsRegistro {
+  onLogin: (usuario: Usuario) => void
+}
+
+function Registro({ onLogin }: PropsRegistro) {
   // Guardamos todos los campos del formulario en un solo objeto
-  const [formulario, setFormulario] = useState({
+  const [formulario, setFormulario] = useState<FormularioRegistro>({
     nombre: '',
     email: '',
     password: '',
@@ -16,16 +26,18 @@ function Registro({ onLogin }) {
   const [error, setError] = useState('')
   const navegar = useNavigate()
 
-  // Actualiza un solo campo del formulario
-  function cambiarCampo(campo, valor) {
+  // Actualiza un solo campo del formulario.
+  // <C ...> hace que el valor tenga que ser del tipo de ese campo
+  function cambiarCampo<C extends keyof FormularioRegistro>(campo: C, valor: FormularioRegistro[C]) {
     setFormulario({ ...formulario, [campo]: valor })
   }
 
-  async function enviar(evento) {
+  async function enviar(evento: SubmitEvent) {
     evento.preventDefault()
     setError('')
 
-    if (!formulario.embarcacion) {
+    const { embarcacion } = formulario
+    if (!embarcacion) {
       setError('Elegí tu tipo de embarcación')
       return
     }
@@ -35,12 +47,12 @@ function Registro({ onLogin }) {
     }
 
     try {
-      const respuesta = await registrarUsuario(formulario)
+      const respuesta = await registrarUsuario({ ...formulario, embarcacion })
       guardarToken(respuesta.token)
       onLogin(respuesta.usuario)
       navegar('/comunidad')
     } catch (e) {
-      setError(e.message)
+      setError(mensajeDeError(e))
     }
   }
 

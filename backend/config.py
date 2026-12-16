@@ -3,8 +3,14 @@
 # asi si hay que cambiar algo (una URL, un limite de viento) no hay que
 # buscarlo por todo el codigo.
 
+import os
+
 # ---------------- Base de datos ----------------
-NOMBRE_BASE_DE_DATOS = "navgo.db"
+# En Docker la variable de entorno NAVGO_DB indica otra ruta. Sin Docker se usa navgo.db
+NOMBRE_BASE_DE_DATOS = os.getenv("NAVGO_DB", "navgo.db")
+
+# Ultimos datos que respondieron las APIs externas. Va en la misma carpeta que la base.
+ARCHIVO_ULTIMOS_DATOS = os.path.join(os.path.dirname(NOMBRE_BASE_DE_DATOS), "ultimos_datos.json")
 
 # ---------------- Ubicacion ----------------
 # Coordenadas del puerto de Parana, Entre Rios
@@ -25,7 +31,7 @@ ESTACION_PARANA = 29      # siteCode de la escala de Prefectura en el puerto de 
 VARIABLE_ALTURA = 2       # varId 2 = Altura hidrometrica (metros)
 VARIABLE_CAUDAL = 4       # varId 4 = Caudal (metros cubicos por segundo)
 
-# Cuantos minutos guardamos en memoria la respuesta de una API
+# Cuantos minutos reutilizamos la respuesta de una API
 # antes de volver a pedirla (para no saturar las APIs externas).
 MINUTOS_DE_CACHE = 10
 
